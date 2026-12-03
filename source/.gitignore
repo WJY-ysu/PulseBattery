@@ -1,0 +1,27 @@
+# Build outputs
+dist/
+publish/
+_scratch/
+*.rsp
+*.log
+
+# Local runtime data
+pulse.config.json
+pulse.config.json.bak
+pulse.cache.json
+pulse.log
+probe.json
+
+# Installer build log
+installer/installer-build.log
+
+# Secrets / server access notes
+OTA-服务器接入说明.txt
+*.pem
+*.key
+*.pfx
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
