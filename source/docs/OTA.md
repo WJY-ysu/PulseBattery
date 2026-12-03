@@ -29,7 +29,7 @@ manifest  ：https://your-domain.example/pulse/manifest.json
 
 1. 修改 `src/Core/Models.cs`：
    ```csharp
-   public const string Version = "0.1.2";
+   public const string Version = "0.1.4";
    ```
 2. 构建：
    ```powershell
@@ -38,23 +38,23 @@ manifest  ：https://your-domain.example/pulse/manifest.json
 3. 生成发布文件：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File .\tools\make-update.ps1 `
-     -Version 0.1.2 `
+     -Version 0.1.4 `
      -BaseUrl https://your-domain.example/pulse `
      -Notes "更新说明"
    ```
    产物：
    ```text
-   publish\PulseBattery-0.1.2.exe
+   publish\PulseBattery-0.1.4.exe
    publish\manifest.json
    ```
 4. 先上传 exe，再上传 manifest：
    ```powershell
-   scp publish\PulseBattery-0.1.2.exe root@your-server:/var/www/pulse/
+   scp publish\PulseBattery-0.1.4.exe root@your-server:/var/www/pulse/
    scp publish\manifest.json          root@your-server:/var/www/pulse/
    ```
 5. 服务器校验：
    ```bash
-   sha256sum /var/www/pulse/PulseBattery-0.1.2.exe
+   sha256sum /var/www/pulse/PulseBattery-0.1.4.exe
    curl -sI https://your-domain.example/pulse/manifest.json
    curl -s  https://your-domain.example/pulse/manifest.json
    ```
@@ -64,8 +64,8 @@ manifest  ：https://your-domain.example/pulse/manifest.json
 
 ```json
 {
-  "Version": "0.1.2",
-  "Url": "https://your-domain.example/pulse/PulseBattery-0.1.2.exe",
+  "Version": "0.1.4",
+  "Url": "https://your-domain.example/pulse/PulseBattery-0.1.4.exe",
   "Sha256": "...",
   "Signature": "",
   "Notes": "更新说明",
