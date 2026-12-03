@@ -156,7 +156,7 @@ source\installer\PulseBatterySetup-0.1.4.exe
 
 ```text
 README.md
-PulseBatterySetup-0.1.3.exe
+PulseBatterySetup-0.1.4.exe
 source/
   src/            C# 源码（Core / Devices / UI / Updates）
   assets/         图标和 manifest
