@@ -29,11 +29,19 @@
 
 ### 使用安装程序
 
-下载仓库根目录的：
+推荐从 GitHub Releases 下载：
+
+```text
+https://github.com/WJY-ysu/PulseBattery/releases/latest
+```
+
+当前版本：
 
 ```text
 PulseBatterySetup-0.1.4.exe
 ```
+
+仓库根目录也保留了同一个安装包，方便直接看到。
 
 SHA-256：
 
