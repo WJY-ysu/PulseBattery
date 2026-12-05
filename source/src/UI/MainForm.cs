@@ -15,6 +15,7 @@ namespace PulseBattery.UI
         private const int WM_MOVING = 0x0216;
         private const int WM_SIZING = 0x0214;
         private const int WM_DEVICECHANGE = 0x0219;
+        private const int WM_DISPLAYCHANGE = 0x007E;
         private const int WM_POWERBROADCAST = 0x0218;
         private const int HTCLIENT = 1;
         private const int HTCAPTION = 2;
@@ -247,9 +248,47 @@ namespace PulseBattery.UI
             return grip;
         }
 
+        /// <summary>
+        /// The screen a rectangle belongs to: biggest overlap first, then the
+        /// geometrically nearest screen. Never falls back to the primary screen,
+        /// which is what used to drag the window back to the main display.
+        /// </summary>
+        private static Screen ScreenForRectangle(Rectangle rect)
+        {
+            Screen best = null;
+            long bestArea = 0;
+            foreach (Screen screen in Screen.AllScreens)
+            {
+                Rectangle overlap = Rectangle.Intersect(screen.WorkingArea, rect);
+                long area = (long)Math.Max(0, overlap.Width) * Math.Max(0, overlap.Height);
+                if (area > bestArea)
+                {
+                    bestArea = area;
+                    best = screen;
+                }
+            }
+            if (best != null) return best;
+
+            Screen nearest = null;
+            long bestDistance = long.MaxValue;
+            foreach (Screen screen in Screen.AllScreens)
+            {
+                Rectangle work = screen.WorkingArea;
+                long dx = Math.Max(0, Math.Max(work.Left - rect.Right, rect.Left - work.Right));
+                long dy = Math.Max(0, Math.Max(work.Top - rect.Bottom, rect.Top - work.Bottom));
+                long distance = dx * dx + dy * dy;
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    nearest = screen;
+                }
+            }
+            return nearest ?? Screen.PrimaryScreen;
+        }
+
         private Rectangle ClampToWorkingArea(Rectangle target)
         {
-            Screen screen = Screen.FromRectangle(target);
+            Screen screen = ScreenForRectangle(target);
             Rectangle work = screen.WorkingArea;
             int width = Math.Max(Math.Min(target.Width, work.Width), MinimumSize.Width);
             int height = Math.Max(Math.Min(target.Height, work.Height), MinimumSize.Height);
@@ -271,19 +310,25 @@ namespace PulseBattery.UI
 
         private void PlaceInitial()
         {
-            Rectangle working = Screen.PrimaryScreen.WorkingArea;
-            int x = working.Right - Width - Theme.S(this, 24);
-            int y = working.Top + Theme.S(this, 24);
-
+            // Restore onto the display the window was last seen on. The primary
+            // screen is only used when there is no saved position at all.
+            Screen target = Screen.PrimaryScreen;
+            bool restore = false;
+            int x = 0, y = 0;
             if (_config.HasWindowPosition)
             {
-                Rectangle proposed = new Rectangle(_config.WindowX, _config.WindowY, Width, Height);
-                bool visible = Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(proposed));
-                if (visible)
-                {
-                    x = _config.WindowX;
-                    y = _config.WindowY;
-                }
+                Rectangle saved = new Rectangle(_config.WindowX, _config.WindowY, Width, Height);
+                target = ScreenForRectangle(saved);
+                x = saved.Left;
+                y = saved.Top;
+                restore = true;
+            }
+
+            Rectangle working = target.WorkingArea;
+            if (!restore)
+            {
+                x = working.Right - Width - Theme.S(this, 24);
+                y = working.Top + Theme.S(this, 24);
             }
 
             if (Width > working.Width) Width = working.Width;
@@ -896,7 +941,8 @@ namespace PulseBattery.UI
             }
             else
             {
-                if (restoreNormalBounds && _normalBounds.Width > 0) Bounds = _normalBounds;
+                if (restoreNormalBounds && _normalBounds.Width > 0)
+                    Bounds = ClampToWorkingArea(_normalBounds);
                 LayoutChrome();
             }
             SetRoundedRegion();
@@ -924,7 +970,8 @@ namespace PulseBattery.UI
             }
             width = Math.Max(Theme.S(this, 150), width);
             height = Math.Max(Theme.S(this, 36), height);
-            Rectangle work = Screen.FromControl(this).WorkingArea;
+            Rectangle work = ScreenForRectangle(
+                new Rectangle(Left, Top, width, height)).WorkingArea;
             width = Math.Min(width, work.Width - Theme.S(this, 8));
             height = Math.Min(height, work.Height - Theme.S(this, 8));
             int x = Math.Max(work.Left, Math.Min(work.Right - width, Left));
@@ -963,6 +1010,7 @@ namespace PulseBattery.UI
             }
             LayoutChrome();
             SetRoundedRegion();
+            TrackNormalBounds();
             ScheduleSave();
         }
 
@@ -984,25 +1032,86 @@ namespace PulseBattery.UI
                 _expandedBounds.X = Left;
                 _expandedBounds.Y = Top;
             }
+            TrackNormalBounds();
             ScheduleSave();
+        }
+
+        /// <summary>
+        /// Keep the normal-window rectangle in sync with reality so restoring it
+        /// (leaving minimal mode, closing settings) never snaps to a stale place.
+        /// </summary>
+        private void TrackNormalBounds()
+        {
+            if (_config.MinimalMode || _collapsed) return;
+            if (WindowState != FormWindowState.Normal) return;
+            if (Width <= 0 || Height <= 0) return;
+            _normalBounds = Bounds;
+        }
+
+        /// <summary>
+        /// After a display change, pull the window back only if it is no longer
+        /// on any screen. A window that is still visible stays exactly where it is.
+        /// </summary>
+        private void ReattachToVisibleScreen()
+        {
+            if (_disposed || !IsHandleCreated || !Visible) return;
+            try
+            {
+                Rectangle rect = Bounds;
+                bool onScreen = Screen.AllScreens.Any(s => s.WorkingArea.IntersectsWith(rect));
+                if (onScreen) return;
+                _clampingBounds = true;
+                Bounds = ClampToWorkingArea(rect);
+                _clampingBounds = false;
+                if (_collapsed && _expandedBounds.Width > 0)
+                {
+                    _expandedBounds.X = Left;
+                    _expandedBounds.Y = Top;
+                }
+                LayoutChrome();
+                SetRoundedRegion();
+                ScheduleSave();
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn("显示器变化后校正窗口失败: " + ex.Message);
+            }
         }
 
         private void ScheduleSave()
         {
-            if (_saveTimer == null || _collapsed || WindowState != FormWindowState.Normal || !Visible) return;
+            if (_saveTimer == null || WindowState != FormWindowState.Normal || !Visible) return;
             _saveTimer.Stop();
             _saveTimer.Start();
         }
 
         private void SaveWindowState()
         {
-            if (_config.MinimalMode || _collapsed) return;
-            if (WindowState != FormWindowState.Normal) return;
-            if (Width <= 0 || Height <= 0) return;
-            _config.WindowX = Left;
-            _config.WindowY = Top;
-            _config.WindowWidth = Width;
-            _config.WindowHeight = Height;
+            if (WindowState != FormWindowState.Normal || !Visible) return;
+            // Minimal and folded modes show a different size, but their position
+            // must still be remembered, otherwise the next start falls back to
+            // the primary screen.
+            int x = Left, y = Top, w, h;
+            if (_collapsed)
+            {
+                w = _expandedBounds.Width > 0 ? _expandedBounds.Width : _normalBounds.Width;
+                h = _expandedBounds.Height > 0 ? _expandedBounds.Height : _normalBounds.Height;
+            }
+            else if (_config.MinimalMode)
+            {
+                w = _normalBounds.Width > 0 ? _normalBounds.Width : Width;
+                h = _normalBounds.Height > 0 ? _normalBounds.Height : Height;
+            }
+            else
+            {
+                w = Width;
+                h = Height;
+            }
+            if (w <= 0 || h <= 0) return;
+            _config.WindowX = x;
+            _config.WindowY = y;
+            _config.WindowWidth = w;
+            _config.WindowHeight = h;
             _config.HasWindowPosition = true;
         }
 
@@ -1087,7 +1196,14 @@ namespace PulseBattery.UI
                 return;
             }
 
-            if (m.Msg == WM_DEVICECHANGE)
+            if (m.Msg == WM_DISPLAYCHANGE)
+            {
+                // A monitor was added/removed/rescaled. Only step in when the
+                // window would otherwise be stranded off-screen; an ordinary
+                // position must never move on its own.
+                BeginInvoke((Action)ReattachToVisibleScreen);
+            }
+            else if (m.Msg == WM_DEVICECHANGE)
             {
                 if (_deviceChangeTimer != null)
                 {

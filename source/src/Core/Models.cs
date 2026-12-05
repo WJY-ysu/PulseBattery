@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 
 namespace PulseBattery.Core
@@ -7,7 +7,7 @@ namespace PulseBattery.Core
     {
         public const string ProductName = "PulseBattery";
         public const string DisplayName = "Pulse · 外设电量";
-        public const string Version = "0.1.4";
+        public const string Version = "0.1.5";
         public const string UpdateManifestUrl = "https://w-j-y.top/pulse/manifest.json";
         public const string MutexName = "PulseBattery.SingleInstance.v1";
         public const string ShowMessageName = "PulseBattery.ShowWindow.v1";

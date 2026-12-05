@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -10,7 +10,7 @@ namespace PulseBattery.Setup
     internal static class Program
     {
         private const string ProductName = "PulseBattery";
-        private const string SetupVersion = "0.1.4";
+        private const string SetupVersion = "0.1.5";
         private const string PayloadResource = "PulseBattery.Payload.exe";
         private const string UninstallerResource = "PulseBattery.Uninstaller.exe";
 

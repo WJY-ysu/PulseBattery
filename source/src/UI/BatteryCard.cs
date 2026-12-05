@@ -162,9 +162,15 @@ namespace PulseBattery.UI
                 Width - pad - percentWidth, nameY - (int)Math.Round(2 * scale),
                 Math.Max(1, percentWidth - (int)Math.Round(11 * scale)), (int)Math.Round(28 * scale));
             string percentText = _device.Battery.HasValue ? _device.Battery.Value.ToString() : "—";
+            // "100" is wider than "78"; pick a size that actually fits this slot so
+            // right-aligned drawing never clips the leading digit away.
+            float[] percentSizes = narrow
+                ? new float[] { 17f, 15f, 13f }
+                : (compact ? new float[] { 19f, 17f, 15f, 13f }
+                           : new float[] { 22f, 19f, 17f, 15f, 13f });
+            Font percentFont = FitFont(g, percentText, percentSizes, percentBounds.Width);
             Theme.DrawText(
-                g, percentText,
-                Theme.Font(narrow ? 17f : (compact ? 19f : 22f), FontStyle.Bold),
+                g, percentText, percentFont,
                 percentColor, percentBounds,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
                 | TextFormatFlags.NoPrefix);
@@ -217,7 +223,14 @@ namespace PulseBattery.UI
             Theme.DrawRoundedBorder(g, rect, Theme.SF(this, 6), Theme.BorderSoft, 1f);
 
             int pad = (int)Math.Round(9 * scale);
-            int percentWidth = (int)Math.Round(44 * scale);
+            // Size the value slot from the measured text so "100%" is never clipped.
+            string valueText = _device.Battery.HasValue ? _device.Battery.Value + "%" : "—";
+            float[] valueSizes = new float[] { 9.5f, 8.75f, 8f, 7.25f };
+            Font valueFont = Theme.Font(valueSizes[0], FontStyle.Bold);
+            int minSlot = (int)Math.Round(44 * scale);
+            int needed = MeasureTextWidth(g, valueText, valueFont) + (int)Math.Round(4 * scale);
+            int percentWidth = Math.Min(Math.Max(minSlot, needed), Math.Max(minSlot, Width / 2));
+            valueFont = FitFont(g, valueText, valueSizes, percentWidth);
             Rectangle name = new Rectangle(
                 pad, 0, Math.Max(10, Width - pad * 2 - percentWidth), Height);
             Theme.DrawText(
@@ -228,10 +241,29 @@ namespace PulseBattery.UI
 
             Rectangle value = new Rectangle(Width - pad - percentWidth, 0, percentWidth, Height);
             Theme.DrawText(
-                g, _device.Battery.HasValue ? _device.Battery.Value + "%" : "—",
-                Theme.Font(9.5f, FontStyle.Bold), color, value,
+                g, valueText,
+                valueFont, color, value,
                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine
                 | TextFormatFlags.NoPrefix);
+        }
+
+        /// <summary>Width the string really occupies with the GDI stack Theme.DrawText uses.</summary>
+        private static int MeasureTextWidth(Graphics g, string text, Font font)
+        {
+            return TextRenderer.MeasureText(g, text, font,
+                new Size(int.MaxValue, int.MaxValue),
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix).Width;
+        }
+
+        /// <summary>Largest size from <paramref name="sizes"/> whose text fits maxWidth.</summary>
+        private static Font FitFont(Graphics g, string text, float[] sizes, int maxWidth)
+        {
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                Font candidate = Theme.Font(sizes[i], FontStyle.Bold);
+                if (MeasureTextWidth(g, text, candidate) <= maxWidth) return candidate;
+            }
+            return Theme.Font(sizes[sizes.Length - 1], FontStyle.Bold);
         }
 
         private string BuildDetail()

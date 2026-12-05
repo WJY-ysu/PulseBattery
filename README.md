@@ -1,4 +1,4 @@
-# PulseBattery · 轻量外设电量检测
+﻿# PulseBattery · 轻量外设电量检测
 
 > **AI 生成声明**
 >
@@ -38,7 +38,7 @@ https://github.com/WJY-ysu/PulseBattery/releases/latest
 当前版本：
 
 ```text
-PulseBatterySetup-0.1.4.exe
+PulseBatterySetup-0.1.5.exe
 ```
 
 仓库根目录也保留了同一个安装包，方便直接看到。
@@ -46,7 +46,7 @@ PulseBatterySetup-0.1.4.exe
 SHA-256：
 
 ```text
-e661515076447fe0d81bb390a86d329402fee3d9855ffbfe1ce719f1fa603673
+f9274490c6c4d6fe4f1111b0a7971908aac82c7ab348da4f57c4cf5424c36ef5
 ```
 
 运行后可以：
@@ -147,13 +147,13 @@ source\dist\PulseBattery.exe
 构建安装程序：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\source\installer\build-installer.ps1 -Version 0.1.4
+powershell -ExecutionPolicy Bypass -File .\source\installer\build-installer.ps1 -Version 0.1.5
 ```
 
 产物：
 
 ```text
-source\installer\PulseBatterySetup-0.1.4.exe
+source\installer\PulseBatterySetup-0.1.5.exe
 ```
 
 安装程序会把 `PulseBattery.exe` 作为内嵌资源打包，因此分发时只需要一个 setup exe。
@@ -164,7 +164,7 @@ source\installer\PulseBatterySetup-0.1.4.exe
 
 ```text
 README.md
-PulseBatterySetup-0.1.4.exe
+PulseBatterySetup-0.1.5.exe
 source/
   src/            C# 源码（Core / Devices / UI / Updates）
   assets/         图标和 manifest

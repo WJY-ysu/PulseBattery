@@ -1,6 +1,6 @@
 ﻿# 手动 OTA 升级
 
-当前版本为 `0.1.4`，更新源已固定为：
+当前版本为 `0.1.5`，更新源已固定为：
 
 ```text
 https://your-domain.example/pulse/manifest.json
